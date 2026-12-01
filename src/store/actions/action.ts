@@ -2,6 +2,7 @@ import { Dispatch } from "redux";
 import { CommonActions, NavigationProp } from "@react-navigation/native";
 import auth from "@react-native-firebase/auth";
 import firestore from "@react-native-firebase/firestore";
+import storage from "@react-native-firebase/storage";
 import { deleteItem, setItem, getItem } from "../../services/assynsStorage";
 import Toast from "react-native-toast-message";
 import getFirebaseErrorMessage from "../../services/firebaseErrorHandler";
@@ -572,6 +573,96 @@ export const logoutUser = (navigation: any) => async (dispatch: any) => {
     Toast.show({ type: "error", text1: errorMessage, position: "bottom" });
   }
 };
+
+// Collects every Firebase Storage download URL found anywhere inside a document.
+const collectStorageUrls = (value: any, out: Set<string>) => {
+  if (typeof value === "string") {
+    if (value.includes("firebasestorage.googleapis.com")) out.add(value);
+  } else if (Array.isArray(value)) {
+    value.forEach((v) => collectStorageUrls(v, out));
+  } else if (value && typeof value === "object") {
+    Object.values(value).forEach((v) => collectStorageUrls(v, out));
+  }
+};
+
+// Permanently deletes the signed-in user's account and all data they created.
+// Re-authenticates first (Firebase requires a recent login to delete a user).
+export const deleteAccount =
+  (password: string, navigation: any) => async (dispatch: any) => {
+    try {
+      dispatch({ type: "IS_LOADER", payload: true });
+      const currentUser = auth().currentUser;
+      if (!currentUser || !currentUser.email) {
+        throw { code: "auth/no-current-user" };
+      }
+
+      const credential = auth.EmailAuthProvider.credential(
+        currentUser.email,
+        password
+      );
+      await currentUser.reauthenticateWithCredential(credential);
+
+      const uid = currentUser.uid;
+      const db = firestore();
+      const owned = await Promise.all([
+        db.collection("properties").where("createdBy", "==", uid).get(),
+        db.collection("schedules").where("createdBy", "==", uid).get(),
+        db.collection("contacts").where("createdBy", "==", uid).get(),
+        db.collection("scheduledNotifications").where("userId", "==", uid).get(),
+        db.collection("deliveredNotifications").where("userId", "==", uid).get(),
+      ]);
+      const userDoc = await db.collection("users").doc(uid).get();
+
+      const refs = owned.flatMap((snap) => snap.docs.map((d: any) => d.ref));
+      if (userDoc.exists) refs.push(userDoc.ref);
+
+      // Uploaded photos (property images, profile photo). Best effort: a file
+      // that is already gone or not deletable must not block account deletion.
+      const urls = new Set<string>();
+      owned[0].docs.forEach((d: any) => collectStorageUrls(d.data(), urls));
+      collectStorageUrls(userDoc.data(), urls);
+      await Promise.all(
+        [...urls].map((url) =>
+          storage()
+            .refFromURL(url)
+            .delete()
+            .catch((e: any) => console.log("deleteAccount_storage", url, e?.code))
+        )
+      );
+
+      // Firestore batches are limited to 500 writes.
+      for (let i = 0; i < refs.length; i += 450) {
+        const batch = db.batch();
+        refs.slice(i, i + 450).forEach((ref) => batch.delete(ref));
+        await batch.commit();
+      }
+
+      await currentUser.delete();
+      await deleteItem("user");
+      dispatch({ type: "SET_USER", payload: null });
+      dispatch({ type: "IS_LOADER", payload: false });
+      navigation.replace("Signin");
+      const customMessage = await getFirebaseErrorMessage(
+        "Account deleted successfully!"
+      );
+      Toast.show({ type: "success", text1: customMessage, position: "bottom" });
+      return true;
+    } catch (error) {
+      console.log(error, "deleteAccount_error");
+      dispatch({ type: "IS_LOADER", payload: false });
+      const code = (error as any)?.code;
+      // Re-authentication only fails on these codes when the password is wrong.
+      const isWrongPassword =
+        code === "auth/invalid-credential" || code === "auth/wrong-password";
+      const errorMessage = await getFirebaseErrorMessage(
+        isWrongPassword
+          ? "Incorrect password. Please try again."
+          : code || (error as any)?.message
+      );
+      Toast.show({ type: "error", text1: errorMessage, position: "bottom" });
+      return false;
+    }
+  };
 
 export const updateUser =
   (credentials: any, userId: any, navigation: any) => async (dispatch: any) => {

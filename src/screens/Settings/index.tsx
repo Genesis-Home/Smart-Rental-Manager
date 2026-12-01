@@ -20,7 +20,9 @@ import { appLanguages } from "../../utilities/languageData/data";
 import i18n from "i18next";
 import { SettingNavigationProp } from "../../types/types";
 import CTAButton1 from "../../components/CTA_BUTTON1";
-import { logoutUser } from "../../store/actions/action";
+import { deleteAccount, logoutUser } from "../../store/actions/action";
+import FormInput from "../../components/FormInput";
+import Toast from "react-native-toast-message";
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
 import { setItem } from "../../services/assynsStorage";
 
@@ -38,6 +40,10 @@ const Settings: React.FC = () => {
     return langObj ? langObj.name : "English";
   });
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deletePassword, setDeletePassword] = useState("");
+  const [hideDeletePassword, setHideDeletePassword] = useState(true);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const handlePress = (option: string) => {
     if (option === "language") {
@@ -57,6 +63,10 @@ const Settings: React.FC = () => {
         navigation.navigate("PrivacyPolicy");
       } else if (option === "signOut") {
         setShowLogoutModal(true);
+      } else if (option === "deleteAccount") {
+        setDeletePassword("");
+        setHideDeletePassword(true);
+        setShowDeleteModal(true);
       }
     }
   };
@@ -75,6 +85,23 @@ const Settings: React.FC = () => {
 
   const handleLogoutCancel = () => {
     setShowLogoutModal(false);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (isDeleting) return;
+    setIsDeleting(true);
+    const deleted = await dispatch(deleteAccount(deletePassword, navigation));
+    setIsDeleting(false);
+    if (deleted) {
+      setShowDeleteModal(false);
+      setDeletePassword("");
+    }
+  };
+
+  const handleDeleteCancel = () => {
+    if (isDeleting) return;
+    setShowDeleteModal(false);
+    setDeletePassword("");
   };
 
   return (
@@ -237,6 +264,21 @@ const Settings: React.FC = () => {
             <Text style={styles.signOutText}>{t("signOut")}</Text>
             <Signout />
           </TouchableOpacity>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            style={[
+              styles.optionButton,
+              {
+                borderColor:
+                  selectedOption === "deleteAccount"
+                    ? colors.Error_Red
+                    : colors.Neutral_01,
+              },
+            ]}
+            onPress={() => handlePress("deleteAccount")}
+          >
+            <Text style={styles.signOutText}>{t("deleteAccount")}</Text>
+          </TouchableOpacity>
         </View>
       </ScrollView>
       <Modal
@@ -266,6 +308,52 @@ const Settings: React.FC = () => {
             </View>
           </View>
         </View>
+      </Modal>
+      <Modal
+        transparent={true}
+        visible={showDeleteModal}
+        animationType="fade"
+        onRequestClose={handleDeleteCancel}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContainer}>
+            <Text style={styles.modalTitle}>{t("deleteAccount")}</Text>
+            <Text style={styles.deleteWarning}>{t("deleteAccountWarning")}</Text>
+            <View style={{ alignSelf: "stretch" }}>
+              <FormInput
+                label={t("enterPasswordToConfirm")}
+                value={deletePassword}
+                onChangeText={setDeletePassword}
+                secureTextEntry={hideDeletePassword}
+                showToggle
+                onToggleSecure={() => setHideDeletePassword(!hideDeletePassword)}
+                autoCapitalize="none"
+                editable={!isDeleting}
+              />
+            </View>
+            <View style={[styles.modalButtons, { marginTop: 10 }]}>
+              <View style={{ width: "40%" }}>
+                <CTAButton1
+                  title={t("delete")}
+                  submitHandler={handleDeleteConfirm}
+                  isLoading={isDeleting}
+                  backgroundColor={colors.Error_Red}
+                  borderColor={colors.Error_Red}
+                  btnStyle={{ height: 40 }}
+                />
+              </View>
+              <View style={{ width: "40%" }}>
+                <CTAButton1
+                  title={t("cancel")}
+                  submitHandler={handleDeleteCancel}
+                  btnStyle={{ height: 40 }}
+                />
+              </View>
+            </View>
+          </View>
+        </View>
+        {/* A Modal renders above the app root, so errors need their own Toast here. */}
+        <Toast />
       </Modal>
     </View>
   );
@@ -353,6 +441,12 @@ const styles = StyleSheet.create({
     ...Typography.f_16_nunito_bold,
     color: colors.DARK_GREEN,
     marginBottom: 20,
+  },
+  deleteWarning: {
+    ...Typography.f_12_nunito_medium,
+    color: colors.DARK_GREEN,
+    textAlign: "center",
+    marginTop: -10,
   },
   modalButtons: {
     flexDirection: "row",

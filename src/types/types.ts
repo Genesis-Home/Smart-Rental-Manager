@@ -362,6 +362,9 @@ export type LanguageTranslation = {
   noApartmentsFound: string;
   noContactsFound: string;
   confirmLogout: string;
+  deleteAccount: string;
+  deleteAccountWarning: string;
+  enterPasswordToConfirm: string;
   ok: string;
   cancel: string;
   selectProperty: string;

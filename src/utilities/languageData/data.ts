@@ -227,6 +227,11 @@ export const languageData: LanguageData[] = [
       confirmLogout: "Are you sure you want to log out?",
       ok: "OK",
       cancel: "Cancel",
+      deleteAccount: "Delete Account",
+      deleteAccountWarning:
+        "This permanently deletes your account and all your properties, visits, contacts and photos. This cannot be undone.",
+      enterPasswordToConfirm: "Enter your password to confirm",
+      delete: "Delete",
       selectProperty: "Select Property",
       propertyName: "Property Name",
       createBooking: "Create Booking",
@@ -550,6 +555,10 @@ export const languageData: LanguageData[] = [
       confirmLogout: "Είστε βέβαιοι ότι θέλετε να αποσυνδεθείτε;",
       ok: "OK",
       cancel: "Ακύρωση",
+      deleteAccount: "Διαγραφή λογαριασμού",
+      deleteAccountWarning:
+        "Θα διαγραφούν οριστικά ο λογαριασμός σας και όλα τα ακίνητα, οι επισκέψεις, οι επαφές και οι φωτογραφίες σας. Η ενέργεια δεν αναιρείται.",
+      enterPasswordToConfirm: "Εισαγάγετε τον κωδικό σας για επιβεβαίωση",
       selectProperty: "Επιλογή Ακινήτου",
       propertyName: "Όνομα Ιδιοκτησίας",
       checkInTime: "Ώρα Check In",

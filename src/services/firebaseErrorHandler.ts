@@ -72,6 +72,11 @@ const translations: Translations = {
     "Contact with this email and phone number already exists":
       "Contact with this email and phone number already exists",
     "logout successfully!": "logout successfully!",
+    "Account deleted successfully!": "Account deleted successfully!",
+    "Incorrect password. Please try again.":
+      "Incorrect password. Please try again.",
+    "auth/no-current-user": "You are not signed in. Please log in again.",
+    "auth/missing-password": "Please enter your password.",
     "Failed to add schedule. Please try again.":
       "Failed to add schedule. Please try again.",
     "Property updated successfully": "Property updated successfully",
@@ -143,6 +148,11 @@ const translations: Translations = {
     "Contact with this email and phone number already exists":
       "Η επαφή με αυτό το email και τον αριθμό τηλεφώνου υπάρχει ήδη",
     "logout successfully!": "Αποσυνδεθήκατε με επιτυχία!",
+    "Account deleted successfully!": "Ο λογαριασμός διαγράφηκε με επιτυχία!",
+    "Incorrect password. Please try again.":
+      "Λανθασμένος κωδικός πρόσβασης. Δοκιμάστε ξανά.",
+    "auth/no-current-user": "Δεν είστε συνδεδεμένοι. Συνδεθείτε ξανά.",
+    "auth/missing-password": "Εισαγάγετε τον κωδικό πρόσβασής σας.",
     "Failed to add schedule. Please try again.":
       "Αποτυχία προσθήκης προγράμματος. Δοκιμάστε ξανά.",
     "Property updated successfully": "Η ιδιοκτησία ενημερώθηκε με επιτυχία",
