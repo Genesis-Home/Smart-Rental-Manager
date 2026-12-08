@@ -1,9 +1,118 @@
 rules_version = '2';
 
+// Smart Rental Manager — Firestore Security Rules
+//
+// Plans (decided ONLY by Cloud Functions, stored in users/{uid}/private/entitlement):
+//   trial / pro -> full access
+//   free        -> read-only, except bookings in the selected apartment
+//                  (booking writes go through callable Cloud Functions, which
+//                  enforce the Free plan limits; clients never write bookings).
+//
+// Access is decided from the entitlement timestamps (trialEnd / proExpiry), not
+// from the `plan` label, so an expired trial or subscription is locked
+// immediately even before the daily job moves the label to "free".
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if true;
+
+    // ---------- helpers ----------
+    function signedIn() {
+      return request.auth != null;
     }
+
+    function isAdmin() {
+      return signedIn() && request.auth.token.get('admin', false) == true;
+    }
+
+    function entitlementPath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid)/private/entitlement;
+    }
+
+    // true while the trial or a PRO subscription is active (admins are exempt)
+    function hasPremium() {
+      return isAdmin() || (
+        signedIn()
+        && exists(entitlementPath())
+        && (
+          get(entitlementPath()).data.get('trialEnd', null) > request.time
+          || get(entitlementPath()).data.get('proExpiry', null) > request.time
+        )
+      );
+    }
+
+    function ownsExisting() {
+      return signedIn() && resource.data.createdBy == request.auth.uid;
+    }
+
+    function createsAsSelf() {
+      return signedIn() && request.resource.data.createdBy == request.auth.uid;
+    }
+
+    function unchanged(keys) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(keys);
+    }
+
+    // ---------- users ----------
+    match /users/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      allow create: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.userId == uid;
+      allow update: if signedIn() && request.auth.uid == uid
+                    && unchanged(['userId']);
+      allow delete: if false;
+
+      // entitlement / usage: written only by Cloud Functions (Admin SDK)
+      match /private/{docId} {
+        allow read: if (signedIn() && request.auth.uid == uid) || isAdmin();
+        allow write: if false;
+      }
+    }
+
+    // ---------- apartments ----------
+    match /properties/{propertyId} {
+      allow read: if ownsExisting() || isAdmin();
+      allow create: if createsAsSelf() && hasPremium();
+      // revenue is maintained by the booking Cloud Functions
+      allow update: if ownsExisting() && hasPremium()
+                    && unchanged(['createdBy', 'revenue']);
+      // bookings of a deleted apartment are removed by a Cloud Function trigger
+      allow delete: if ownsExisting() && hasPremium();
+    }
+
+    // ---------- bookings ----------
+    // Create / update / delete only via callable functions
+    // (createBooking, updateBooking, deleteBooking) which enforce plan limits.
+    match /schedules/{scheduleId} {
+      allow read: if ownsExisting() || isAdmin();
+      allow write: if false;
+    }
+
+    // ---------- contacts ----------
+    match /contacts/{contactId} {
+      allow read: if ownsExisting() || isAdmin();
+      allow create: if createsAsSelf() && hasPremium();
+      allow update: if ownsExisting() && hasPremium() && unchanged(['createdBy']);
+      allow delete: if ownsExisting();
+    }
+
+    // ---------- notifications ----------
+    match /scheduledNotifications/{notificationId} {
+      allow read, delete: if signedIn() && resource.data.userId == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if false;
+    }
+
+    match /deliveredNotifications/{notificationId} {
+      allow read: if signedIn() && resource.data.userId == request.auth.uid;
+      allow write: if false;
+    }
+
+    // ---------- store subscriptions (Google Play / later Apple, Stripe) ----------
+    match /subscriptions/{subscriptionId} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow write: if false;
+    }
+
+    // everything else: deny
   }
 }
