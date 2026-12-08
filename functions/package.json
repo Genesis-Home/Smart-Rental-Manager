@@ -2,25 +2,37 @@
   "name": "functions",
   "description": "Cloud Functions for Firebase",
   "scripts": {
-    "lint": "eslint .",
-    "serve": "firebase emulators:start --only functions",
-    "shell": "firebase functions:shell",
+    "lint": "eslint --ext .ts src test",
+    "build": "tsc",
+    "build:watch": "tsc --watch",
+    "test": "jest",
+    "serve": "npm run build && firebase emulators:start --only functions,firestore,auth,pubsub",
+    "shell": "npm run build && firebase functions:shell",
     "start": "npm run shell",
     "deploy": "firebase deploy --only functions",
-    "logs": "firebase functions:log"
+    "logs": "firebase functions:log",
+    "migrate": "npm run build && node lib/scripts/migrateExistingUsers.js"
   },
   "engines": {
-    "node": "20"
+    "node": "22"
   },
-  "main": "index.js",
+  "main": "lib/index.js",
   "dependencies": {
+    "@googleapis/androidpublisher": "^42.4.0",
     "firebase-admin": "^13.4.0",
     "firebase-functions": "^6.3.2"
   },
   "devDependencies": {
-    "eslint": "^8.15.0",
+    "@types/jest": "^29.5.13",
+    "@typescript-eslint/eslint-plugin": "^7.18.0",
+    "@typescript-eslint/parser": "^7.18.0",
+    "eslint": "^8.57.0",
     "eslint-config-google": "^0.14.0",
-    "firebase-functions-test": "^3.1.0"
+    "eslint-plugin-import": "^2.31.0",
+    "firebase-functions-test": "^3.1.0",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.2.5",
+    "typescript": "^5.6.3"
   },
   "private": true
 }
