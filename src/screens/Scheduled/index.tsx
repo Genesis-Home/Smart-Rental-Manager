@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
   View,
   Text,
@@ -16,7 +16,7 @@ import { useTranslation } from "react-i18next";
 import { Typography } from "../../utilities/constants/constant.style";
 import { colors } from "../../utilities/constants";
 import { AddPhoto, Left, Right } from "../../assets/icons";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import { addDays, format, startOfWeek, startOfMonth } from "date-fns";
 import { enUS, es, el } from "date-fns/locale";
 import { Calendar, LocaleConfig } from "react-native-calendars";
@@ -503,7 +503,9 @@ const Scheduled: React.FC = () => {
     }));
   }, [userSchedules]);
 
-  useEffect(() => {
+  // Refetch on focus so the list (and the Free plan booking limit) reflects
+  // bookings added or deleted on other screens.
+  useFocusEffect(useCallback(() => {
     const fetchData = async () => {
       if (user?.userId) {
         try {
@@ -546,7 +548,7 @@ const Scheduled: React.FC = () => {
     };
 
     fetchData();
-  }, [dispatch, user?.userId]);
+  }, [dispatch, user?.userId]));
 
   const getLocale = () => {
     switch (i18n.language) {
