@@ -21,4 +21,6 @@ declare module "*.svg" {
   declare module '@env' {
   export const GOOGLE_MAPS_API_KEY: string;
   export const GOOGLE_MAPS_URL: string;
+  export const USE_FIREBASE_EMULATOR: string | undefined;
+  export const FIREBASE_EMULATOR_HOST: string | undefined;
 }

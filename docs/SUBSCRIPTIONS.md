@@ -125,6 +125,14 @@ npx jest __tests__/plan.test.ts
 End-to-end checks against the emulators (Auth + Firestore + Functions) were run for the trial, booking limits, apartment selection and cascade deletes:
 `firebase emulators:start --only functions,firestore,auth,pubsub --project demo-smartrental`.
 
+### Running the app against the emulators (debug builds only)
+1. Start the emulators with the app's real project id, so the app's requests match:
+   `firebase emulators:start --only auth,firestore,functions,pubsub --project smartrental-8c487`
+2. In `.env` set `USE_FIREBASE_EMULATOR=true`. Use `FIREBASE_EMULATOR_HOST=10.0.2.2` for the Android emulator, or your PC's LAN IP for a physical device.
+3. Restart Metro with `--reset-cache`, because `.env` values are inlined at bundle time.
+
+Auth, Firestore and callable functions then go to the emulators. Storage, Google Play Billing and email still use the real services. Release builds ignore the switch (`__DEV__` check in `src/config/firebaseEmulator.ts`).
+
 ## Manual test checklist (real device, Play internal testing)
 
 Preparation: upload a build to the **internal testing** track, add testers as **license testers**, install from the Play link. License testers get short renewal periods: 1 month = 5 min, 3 months = 10 min, 6 months = 15 min, 1 year = 30 min. A subscription renews up to 6 times.

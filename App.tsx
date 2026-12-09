@@ -5,6 +5,8 @@
  * @format
  */
  import 'react-native-get-random-values';
+// Must run before any Firebase call (dev-only, opt-in via .env)
+import './src/config/firebaseEmulator';
 import React, { useEffect } from "react";
 import { StatusBar } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
