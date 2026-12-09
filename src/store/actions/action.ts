@@ -12,6 +12,22 @@ import { Platform } from "react-native";
 import { buildVisitConfirmationHtml } from "../../services/emailTemplates";
 import { Location } from "../../types/types";
 import { generateSchedulePDF } from "../../services/pdfService";
+import { callFunction } from "../../services/subscription/functionsClient";
+import { handlePlanError } from "../../services/subscription/usePlan";
+
+/** Owner-scoped apartments query (Security Rules only allow reading your own). */
+const fetchOwnPropertiesSorted = async (userId: string) => {
+  const snapshot = await firestore()
+    .collection("properties")
+    .where("createdBy", "==", userId)
+    .get();
+  return snapshot.docs
+    .map((doc: any) => ({ ...doc.data(), id: doc.id }))
+    .sort(
+      (a: any, b: any) =>
+        (b.createdAt?.toDate?.().getTime() ?? 0) - (a.createdAt?.toDate?.().getTime() ?? 0)
+    );
+};
 export const getCurrentUser =
   (navigation: NavigationProp<any>): any =>
     async (dispatch: Dispatch) => {
@@ -287,22 +303,9 @@ export const addProperty =
 
       await propertyRef.set(propertyData);
 
-      const snapshot = await firestore().collection("properties").get();
-
-      if (snapshot.empty) {
-        dispatch({ type: "SET_PROPERTIES", payload: [] });
-      } else {
-        const properties = snapshot.docs
-          .map((doc: any) => ({
-            ...doc.data(),
-            id: doc.id,
-          }))
-          .sort(
-            (a: any, b: any) =>
-              b.createdAt.toDate().getTime() - a.createdAt.toDate().getTime()
-          );
-        dispatch({ type: "SET_PROPERTIES", payload: properties });
-      }
+      const properties = await fetchOwnPropertiesSorted(userId);
+      dispatch({ type: "SET_PROPERTIES", payload: properties });
+      dispatch({ type: "SET_USER_PROPERTIES", payload: properties });
 
       dispatch({ type: "IS_LOADER", payload: false });
       const customMessage = await getFirebaseErrorMessage(
@@ -318,6 +321,7 @@ export const addProperty =
     } catch (error: any) {
       console.error("Add Property Error:", error);
       dispatch({ type: "IS_LOADER", payload: false });
+      if (handlePlanError(error, dispatch, "ADD_APARTMENT")) return;
       const errorMessage = await getFirebaseErrorMessage(
         "Failed to add property. Please try again."
       );
@@ -333,22 +337,9 @@ export const fetchProperties = () => async (dispatch: any) => {
   try {
     dispatch({ type: "IS_LOADER", payload: true });
 
-    const snapshot = await firestore().collection("properties").get();
-
-    if (snapshot.empty) {
-      dispatch({ type: "SET_PROPERTIES", payload: [] });
-    } else {
-      const properties = snapshot.docs
-        .map((doc: any) => ({
-          ...doc.data(),
-          id: doc.id,
-        }))
-        .sort(
-          (a: any, b: any) =>
-            b.createdAt.toDate().getTime() - a.createdAt.toDate().getTime()
-        );
-      dispatch({ type: "SET_PROPERTIES", payload: properties });
-    }
+    const uid = auth().currentUser?.uid;
+    const properties = uid ? await fetchOwnPropertiesSorted(uid) : [];
+    dispatch({ type: "SET_PROPERTIES", payload: properties });
     dispatch({ type: "IS_LOADER", payload: false });
   } catch (error) {
     console.log(error, "fetchProperty_error");
@@ -512,6 +503,7 @@ export const addContact =
     } catch (error: any) {
       console.error("Add Contact Error:", error);
       dispatch({ type: "IS_LOADER", payload: false });
+      if (handlePlanError(error, dispatch, "CONTACTS")) return false;
       const errorMessage = await getFirebaseErrorMessage(
         "Failed to add contact. Please try again."
       );
@@ -631,10 +623,7 @@ export const addSchedule =
     try {
       dispatch({ type: "IS_LOADER", payload: true });
 
-      const scheduleRef = firestore().collection("schedules").doc();
-      const scheduleId = scheduleRef.id;
-      const scheduleData = {
-        id: scheduleId,
+      const bookingFields = {
         clientName: formData.clientName,
         email: formData.email,
         phoneNum: formData.phoneNum,
@@ -649,13 +638,15 @@ export const addSchedule =
         location: formData.location,
         agreedPrice: formData.agreedPrice,
         advanceAmount: formData.advanceAmount,
-        createdBy: userId,
-        createdAt: firestore.FieldValue.serverTimestamp(),
         notes: formData.notes || "",
         imagesAfter: formData.imagesAfter || [],
       };
 
-      await scheduleRef.set(scheduleData);
+      // Created by the createBooking Cloud Function, which enforces the plan limits.
+      const { id: scheduleId } = await callFunction<{ id: string }>("createBooking", {
+        booking: bookingFields,
+      });
+      const scheduleData = { ...bookingFields, id: scheduleId, createdBy: userId };
 
       // Generate PDF immediately
       let pdfPath = null;
@@ -733,6 +724,7 @@ export const addSchedule =
     } catch (error: any) {
       console.error("Add Schedule Error:", error);
       dispatch({ type: "IS_LOADER", payload: false });
+      if (handlePlanError(error, dispatch)) return;
       const errorMessage = await getFirebaseErrorMessage(
         "Failed to add schedule. Please try again."
       );
@@ -866,47 +858,12 @@ export const deletePropertyById =
     try {
       dispatch({ type: "IS_LOADER", payload: true });
 
-      const schedulesSnapshot = await firestore()
-        .collection("schedules")
-        .where("propertyId", "==", propertyId)
-        .get();
-
-      const deletePromises = schedulesSnapshot.docs.map(
-        (doc: firestore.QueryDocumentSnapshot) =>
-          firestore().collection("schedules").doc(doc.id).delete()
-      );
-      await Promise.all(deletePromises);
-
+      // Its bookings and reminders are deleted server-side (onPropertyDeleted).
       await firestore().collection("properties").doc(propertyId).delete();
 
-      const snapshotuserproperties = await firestore()
-        .collection("properties")
-        .where("createdBy", "==", userID)
-        .get();
-
-      if (snapshotuserproperties.empty) {
-        dispatch({ type: "SET_USER_PROPERTIES", payload: [] });
-      } else {
-        const properties = snapshotuserproperties.docs.map((doc: any) => ({
-          ...doc.data(),
-          id: doc.id,
-        }));
-        dispatch({ type: "SET_USER_PROPERTIES", payload: properties });
-      }
-
-      const snapshotproperties = await firestore()
-        .collection("properties")
-        .get();
-
-      if (snapshotproperties.empty) {
-        dispatch({ type: "SET_PROPERTIES", payload: [] });
-      } else {
-        const properties = snapshotproperties.docs.map((doc: any) => ({
-          ...doc.data(),
-          id: doc.id,
-        }));
-        dispatch({ type: "SET_PROPERTIES", payload: properties });
-      }
+      const properties = await fetchOwnPropertiesSorted(userID);
+      dispatch({ type: "SET_USER_PROPERTIES", payload: properties });
+      dispatch({ type: "SET_PROPERTIES", payload: properties });
 
       const updatedSchedulesSnapshot = await firestore()
         .collection("schedules")
@@ -916,10 +873,13 @@ export const deletePropertyById =
       if (updatedSchedulesSnapshot.empty) {
         dispatch({ type: "SET_USER_SCHEDULES", payload: [] });
       } else {
-        const schedules = updatedSchedulesSnapshot.docs.map((doc: any) => ({
-          ...doc.data(),
-          id: doc.id,
-        }));
+        const schedules = updatedSchedulesSnapshot.docs
+          .map((doc: any) => ({
+            ...doc.data(),
+            id: doc.id,
+          }))
+          // the server may still be deleting them
+          .filter((schedule: any) => schedule.propertyId !== propertyId);
         dispatch({ type: "SET_USER_SCHEDULES", payload: schedules });
       }
 
@@ -934,6 +894,7 @@ export const deletePropertyById =
       });
     } catch (error) {
       dispatch({ type: "IS_LOADER", payload: false });
+      if (handlePlanError(error, dispatch, "EDIT_APARTMENT")) return;
       const errorMessage = await getFirebaseErrorMessage(
         (error as any).code || "Failed to delete property and its schedules"
       );
@@ -1012,6 +973,7 @@ export const updateProperty =
       } catch (error: any) {
         console.error("Update Property Error:", error);
         dispatch({ type: "IS_LOADER", payload: false });
+        if (handlePlanError(error, dispatch, "EDIT_APARTMENT")) return;
         const errorMessage = await getFirebaseErrorMessage(
           "Failed to update property. Please try again."
         );
@@ -1071,65 +1033,53 @@ export const deleteScheduleById =
     async (dispatch: any) => {
       dispatch({ type: "IS_LOADER", payload: true });
       try {
-        const scheduleRef = firestore().collection("schedules").doc(scheduleId);
-        const scheduleDoc = await scheduleRef.get();
+        // deleteBooking (Cloud Function) checks the plan, updates the
+        // apartment revenue and removes the booking's reminders.
+        const result = await callFunction<{
+          id: string;
+          propertyId: string | null;
+          revenue: number | null;
+        }>("deleteBooking", { id: scheduleId });
 
-        if (scheduleDoc.exists) {
-          const scheduleData = scheduleDoc.data();
-          const propertyId = scheduleData?.propertyId;
-          const agreedPrice = parseFloat(scheduleData?.agreedPrice || "0");
-
-          await scheduleRef.delete();
-
-          if (propertyId) {
-            const propertyRef = firestore()
-              .collection("properties")
-              .doc(propertyId);
-            const propertyDoc = await propertyRef.get();
-
-            if (propertyDoc.exists) {
-              const propertyData = propertyDoc.data();
-              const currentRevenue = parseFloat(propertyData?.revenue || "0");
-              const newRevenue = Math.max(0, currentRevenue - agreedPrice);
-
-              await propertyRef.update({
-                revenue: newRevenue,
-              });
-
-              const updatedPropertyDoc = await propertyRef.get();
-              const updatedProperty = {
-                ...updatedPropertyDoc.data(),
-                id: updatedPropertyDoc.id,
-              };
-              dispatch({ type: "SET_PROPERTY", payload: updatedProperty });
-            }
-          }
-
-          const userSchedulesSnapshot = await firestore()
-            .collection("schedules")
-            .where("createdBy", "==", userId)
+        const propertyId = result?.propertyId;
+        if (propertyId) {
+          const updatedPropertyDoc = await firestore()
+            .collection("properties")
+            .doc(propertyId)
             .get();
-
-          const updatedSchedules = userSchedulesSnapshot.docs
-            .map((doc: any) => ({ id: doc.id, ...doc.data() }))
-            .filter((schedule: any) => schedule.id !== scheduleId);
-
-          dispatch({
-            type: "SET_USER_SCHEDULES",
-            payload: updatedSchedules,
-          });
-
-          const successMessage = await getFirebaseErrorMessage(
-            "Booking cancelled successfully"
-          );
-          Toast.show({
-            type: "success",
-            text1: successMessage,
-            position: "bottom",
-          });
+          if (updatedPropertyDoc.exists) {
+            dispatch({
+              type: "SET_PROPERTY",
+              payload: { ...updatedPropertyDoc.data(), id: updatedPropertyDoc.id },
+            });
+          }
         }
+
+        const userSchedulesSnapshot = await firestore()
+          .collection("schedules")
+          .where("createdBy", "==", userId)
+          .get();
+
+        const updatedSchedules = userSchedulesSnapshot.docs
+          .map((doc: any) => ({ id: doc.id, ...doc.data() }))
+          .filter((schedule: any) => schedule.id !== scheduleId);
+
+        dispatch({
+          type: "SET_USER_SCHEDULES",
+          payload: updatedSchedules,
+        });
+
+        const successMessage = await getFirebaseErrorMessage(
+          "Booking cancelled successfully"
+        );
+        Toast.show({
+          type: "success",
+          text1: successMessage,
+          position: "bottom",
+        });
       } catch (error) {
         console.error("Error deleting schedule:", error);
+        if (handlePlanError(error, dispatch)) return;
         const errorMessage = await getFirebaseErrorMessage(
           "Failed to cancel booking"
         );

@@ -9,6 +9,8 @@ import Header from "../../components/Header";
 import { Formik } from "formik";
 import * as Yup from "yup";
 import firestore from "@react-native-firebase/firestore";
+import { callFunction } from "../../services/subscription/functionsClient";
+import { handlePlanError } from "../../services/subscription/usePlan";
 import Toast from "react-native-toast-message";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import { RootStackParamList } from "../../types/types";
@@ -206,7 +208,8 @@ const EditSchedule: React.FC = () => {
       };
       console.log("Updating booking id:", booking.id);
       console.log("Data to update:", updatedData);
-      await firestore().collection('schedules').doc(booking.id).update(updatedData);
+      // Saved by the updateBooking Cloud Function, which enforces the plan limits.
+      await callFunction("updateBooking", { id: booking.id, changes: updatedData });
       // Fetch schedules after update
       if (user?.userId) {
         const snapshot = await firestore()
@@ -244,6 +247,7 @@ const EditSchedule: React.FC = () => {
       navigation.goBack();
     } catch (error) {
       console.log("Update error:", error);
+      if (handlePlanError(error, dispatch)) return;
       Toast.show({
         type: "error",
         text1: t("failedToUpdateBooking") || "Failed to update booking!",

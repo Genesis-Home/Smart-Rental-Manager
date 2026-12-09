@@ -23,6 +23,10 @@ import { AppBottomNavigator } from "./BottomNavigation";
 import { RootStackParamList } from "../types/types";
 import ViewPDF from "../screens/Scheduled/ViewPDF";
 import EditSchedule from "../screens/Scheduled/EditSchedule";
+import Subscription from "../screens/Subscription";
+import SelectApartment from "../screens/SelectApartment";
+import UpgradePromptModal from "../components/plans/UpgradePromptModal";
+import { navigationRef } from "./navigationRef";
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -34,7 +38,7 @@ function App() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <NavigationContainer theme={MyTheme}>
+      <NavigationContainer theme={MyTheme} ref={navigationRef}>
         <Stack.Navigator>
           <Stack.Screen options={{ headerShown: false }} component={Splash} name="Splash" />
           <Stack.Screen options={{ headerShown: false }} component={Splash1} name="Splash1" />
@@ -53,8 +57,11 @@ function App() {
           <Stack.Screen options={{ headerShown: false }} component={EditProperty} name="EditProperty" />
           <Stack.Screen options={{ headerShown: false }} component={ViewPDF} name="ViewPDF" />
           <Stack.Screen options={{ headerShown: false }} component={EditSchedule} name="EditSchedule" />
+          <Stack.Screen options={{ headerShown: false }} component={Subscription} name="Subscription" />
+          <Stack.Screen options={{ headerShown: false }} component={SelectApartment} name="SelectApartment" />
           <Stack.Screen options={{ headerShown: false }} name="Tabs" component={AppBottomNavigator} />
         </Stack.Navigator>
+        <UpgradePromptModal />
       </NavigationContainer>
     </GestureHandlerRootView>
   );

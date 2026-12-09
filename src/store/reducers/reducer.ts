@@ -13,6 +13,10 @@ const initState: State = {
   schedules: [],
   userPropertySchedules: [],
   notifications: [],
+  entitlement: null,
+  entitlementLoaded: false,
+  isAdmin: false,
+  upgradePrompt: { visible: false, reason: null },
 };
 
 const reducer = (state = initState, action: Action): State => {
@@ -71,6 +75,35 @@ const reducer = (state = initState, action: Action): State => {
       return {
         ...state,
         notifications: action.payload,
+      };
+    case "SET_ENTITLEMENT":
+      return {
+        ...state,
+        entitlement: action.payload,
+        entitlementLoaded: true,
+      };
+    case "CLEAR_ENTITLEMENT":
+      return {
+        ...state,
+        entitlement: null,
+        entitlementLoaded: false,
+        isAdmin: false,
+        upgradePrompt: { visible: false, reason: null },
+      };
+    case "SET_IS_ADMIN":
+      return {
+        ...state,
+        isAdmin: action.payload,
+      };
+    case "SHOW_UPGRADE_PROMPT":
+      return {
+        ...state,
+        upgradePrompt: { visible: true, reason: action.payload ?? "GENERIC" },
+      };
+    case "HIDE_UPGRADE_PROMPT":
+      return {
+        ...state,
+        upgradePrompt: { visible: false, reason: null },
       };
     default:
       return state;

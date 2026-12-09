@@ -23,6 +23,7 @@ import CTAButton1 from "../../components/CTA_BUTTON1";
 import { logoutUser } from "../../store/actions/action";
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
 import { setItem } from "../../services/assynsStorage";
+import { usePlan } from "../../services/subscription/usePlan";
 
 const Settings: React.FC = () => {
   const { t } = useTranslation();
@@ -38,6 +39,17 @@ const Settings: React.FC = () => {
     return langObj ? langObj.name : "English";
   });
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const { loaded, plan, isFree, trialDaysLeft } = usePlan();
+
+  const planLabel = !loaded
+    ? ""
+    : plan === "pro"
+    ? t("plans.proTitle")
+    : plan === "trial"
+    ? trialDaysLeft === 1
+      ? t("plans.trialBadgeOne", { days: trialDaysLeft })
+      : t("plans.trialBadge", { days: trialDaysLeft })
+    : t("plans.freeTitle");
 
   const handlePress = (option: string) => {
     if (option === "language") {
@@ -55,6 +67,10 @@ const Settings: React.FC = () => {
         navigation.navigate("TermsAndConditions");
       } else if (option === "privacyPolicy") {
         navigation.navigate("PrivacyPolicy");
+      } else if (option === "subscription") {
+        navigation.navigate("Subscription");
+      } else if (option === "freeApartment") {
+        navigation.navigate("SelectApartment", { fromPrompt: false });
       } else if (option === "signOut") {
         setShowLogoutModal(true);
       }
@@ -131,6 +147,43 @@ const Settings: React.FC = () => {
             <Text style={styles.optionText}>{t("myads")}</Text>
             <DropRight />
           </TouchableOpacity> */}
+          <TouchableOpacity
+            activeOpacity={0.8}
+            style={[
+              styles.optionButton,
+              {
+                borderColor:
+                  selectedOption === "subscription"
+                    ? colors.Primary_01
+                    : colors.Neutral_01,
+              },
+            ]}
+            onPress={() => handlePress("subscription")}
+          >
+            <Text style={styles.optionText}>{t("plans.subscription")}</Text>
+            <View style={styles.optionRight}>
+              {!!planLabel && <Text style={styles.planLabel}>{planLabel}</Text>}
+              <DropRight />
+            </View>
+          </TouchableOpacity>
+          {isFree && (
+            <TouchableOpacity
+              activeOpacity={0.8}
+              style={[
+                styles.optionButton,
+                {
+                  borderColor:
+                    selectedOption === "freeApartment"
+                      ? colors.Primary_01
+                      : colors.Neutral_01,
+                },
+              ]}
+              onPress={() => handlePress("freeApartment")}
+            >
+              <Text style={styles.optionText}>{t("plans.selectApartmentTitle")}</Text>
+              <DropRight />
+            </TouchableOpacity>
+          )}
           <TouchableOpacity
             activeOpacity={0.8}
             style={[
@@ -314,6 +367,15 @@ const styles = StyleSheet.create({
   optionText: {
     ...Typography.f_12_nunito_medium,
     color: colors.DARK_GREEN,
+  },
+  optionRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  planLabel: {
+    ...Typography.f_12_nunito_bold,
+    color: colors.Primary_01,
   },
   signOutText: {
     ...Typography.f_12_nunito_medium,

@@ -1,4 +1,5 @@
 import { LanguageData, AppLanguage, VisitDetail } from "../../types/types";
+import { planStringsEn, planStringsGr } from "./planStrings";
 
 export const languageData: LanguageData[] = [
   {
@@ -336,6 +337,7 @@ export const languageData: LanguageData[] = [
       , client: "Client"
       , visit: "Visit"
       , downPayment: "Down Payment"
+      , ...planStringsEn
     } as any,
   },
   {
@@ -656,7 +658,7 @@ export const languageData: LanguageData[] = [
       , client: "Πελάτης"
       , visit: "Επίσκεψη"
       , downPayment: "Προκαταβολή"
-
+      , ...planStringsGr
     } as any,
   },
 ];

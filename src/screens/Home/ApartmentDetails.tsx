@@ -28,6 +28,7 @@ import Toast from "react-native-toast-message";
 import Images from "../../assets/images";
 import FastImage from "react-native-fast-image";
 import ImageView from "react-native-image-viewing";
+import { usePlan } from "../../services/subscription/usePlan";
 
 const { width } = Dimensions.get("window");
 
@@ -59,6 +60,7 @@ const ApartmentDetails: React.FC = () => {
 
   const property = useAppSelector((state: any) => state.reducer.property);
   const user = useAppSelector((state: any) => state.reducer.user);
+  const { isFree, selectedApartmentId, requirePremium } = usePlan();
 
   useEffect(() => {
     if (apartmentID) {
@@ -227,9 +229,10 @@ const ApartmentDetails: React.FC = () => {
                       padding: 8,
                       borderRadius: 8,
                     }}
-                    onPress={() =>
-                      navigation.navigate("EditProperty", { id: apartmentID })
-                    }
+                    onPress={() => {
+                      if (!requirePremium("EDIT_APARTMENT")) return;
+                      navigation.navigate("EditProperty", { id: apartmentID });
+                    }}
                   >
                     <MaterialIcons name="edit" size={18} color="white" />
                   </TouchableOpacity>
@@ -240,13 +243,30 @@ const ApartmentDetails: React.FC = () => {
                       padding: 8,
                       borderRadius: 8,
                     }}
-                    onPress={() => setShowDeleteModal(true)}
+                    onPress={() => {
+                      if (!requirePremium("EDIT_APARTMENT")) return;
+                      setShowDeleteModal(true);
+                    }}
                   >
                     <MaterialIcons name="delete" size={18} color="white" />
                   </TouchableOpacity>
                 </View>
               )}
             </View>
+            {isFree && apartmentDetail?.id && (
+              <View style={styles.planBadge}>
+                <MaterialIcons
+                  name={apartmentDetail.id === selectedApartmentId ? "check-circle" : "lock"}
+                  size={14}
+                  color={Colors.Primary_01}
+                />
+                <Text style={styles.planBadgeText}>
+                  {apartmentDetail.id === selectedApartmentId
+                    ? t("plans.selectedBadge")
+                    : t("plans.viewOnly")}
+                </Text>
+              </View>
+            )}
             <Text
               style={[styles.descriptionText, Typography.f_14_nunito_medium]}
             >
@@ -384,6 +404,21 @@ const ApartmentDetails: React.FC = () => {
 export default ApartmentDetails;
 
 const styles = StyleSheet.create({
+  planBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 4,
+    backgroundColor: "#E9F6F5",
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    marginTop: 6,
+  },
+  planBadgeText: {
+    ...Typography.f_12_nunito_medium,
+    color: Colors.Primary_01,
+  },
   container: {
     flex: 1,
     backgroundColor: Colors.white,

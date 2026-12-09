@@ -45,6 +45,8 @@ export type RootStackParamList = {
   createContact: undefined;
   AddSchedule: { preselectedDate?: string } | undefined;
   EditSchedule: { booking: any };
+  Subscription: undefined;
+  SelectApartment: { fromPrompt?: boolean } | undefined;
   ApartmentDetails: {
     changeLocation:string;
     id: string;
@@ -475,6 +477,53 @@ export interface State {
   schedules: any[];
   userPropertySchedules: any[];
   notifications: any[];
+  entitlement: Entitlement | null;
+  entitlementLoaded: boolean;
+  isAdmin: boolean;
+  upgradePrompt: UpgradePromptState;
+}
+
+// ---------- Plans & subscriptions ----------
+export type Plan = "trial" | "pro" | "free";
+
+export type SubscriptionStatus =
+  | "pending"
+  | "active"
+  | "in_grace_period"
+  | "on_hold"
+  | "paused"
+  | "canceled"
+  | "expired"
+  | "revoked"
+  | "replaced";
+
+/** Mirror of users/{uid}/private/entitlement (written only by Cloud Functions). Dates are epoch ms. */
+export interface Entitlement {
+  plan: Plan;
+  trialStart: number | null;
+  trialEnd: number | null;
+  proExpiry: number | null;
+  proStatus: SubscriptionStatus | null;
+  basePlanId: string | null;
+  platform: string | null;
+  autoRenewing: boolean | null;
+  selectedApartmentId: string | null;
+  accountHash: string | null;
+}
+
+/** Why the upgrade prompt is shown (matches the reasons returned by the booking functions). */
+export type UpgradeReason =
+  | "APARTMENT_LOCKED"
+  | "ACTIVE_BOOKING_LIMIT"
+  | "SELECT_APARTMENT"
+  | "ADD_APARTMENT"
+  | "EDIT_APARTMENT"
+  | "CONTACTS"
+  | "GENERIC";
+
+export interface UpgradePromptState {
+  visible: boolean;
+  reason: UpgradeReason | null;
 }
 
 export interface Action {

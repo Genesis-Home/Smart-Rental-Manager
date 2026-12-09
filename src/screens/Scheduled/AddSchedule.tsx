@@ -34,6 +34,7 @@ import {
 import moment from "moment";
 import Colors from "../../utilities/constants/colors";
 import { useFocusEffect } from "@react-navigation/native";
+import { usePlan } from "../../services/subscription/usePlan";
 
 // Helper to format a YYYY-MM-DD date string to "MMM D, YYYY"
 const formatVisitDate = (dateStr: string) =>
@@ -42,6 +43,7 @@ const formatVisitDate = (dateStr: string) =>
 const AddSchedule: React.FC<AddScheduleProps> = ({ navigation, route }) => {
   const styles = createStyles(colors);
   const dispatch = useAppDispatch();
+  const { canWriteBookingsIn, requireBookingAccess } = usePlan();
   const { t, i18n } = useTranslation();
   const preselectedDate = route?.params?.preselectedDate ?? null;
   const preselectedStartDate = route?.params?.preselectedStartDate ?? null;
@@ -581,20 +583,30 @@ const AddSchedule: React.FC<AddScheduleProps> = ({ navigation, route }) => {
                     </TouchableOpacity>
                     {showPropertyDropdown && (
                       <View style={styles.propertyDropdown}>
-                        {userProperties.map((property: Property) => (
-                          <TouchableOpacity
-                            key={property.id}
-                            style={styles.propertyOption}
-                            onPress={() => {
-                              handleSelectApartment(property, setFieldValue);
-                              setFieldValue("location", property.location);
-                            }}
-                          >
-                            <Text style={styles.propertyText}>
-                              {property.title}
-                            </Text>
-                          </TouchableOpacity>
-                        ))}
+                        {userProperties.map((property: Property) => {
+                          // Free plan: only the selected apartment can take bookings.
+                          const locked = !canWriteBookingsIn(property.id);
+                          return (
+                            <TouchableOpacity
+                              key={property.id}
+                              style={[styles.propertyOption, locked && styles.propertyOptionLocked]}
+                              onPress={() => {
+                                if (locked) {
+                                  setShowPropertyDropdown(false);
+                                  requireBookingAccess(property.id);
+                                  return;
+                                }
+                                handleSelectApartment(property, setFieldValue);
+                                setFieldValue("location", property.location);
+                              }}
+                            >
+                              <Text style={[styles.propertyText, locked && styles.propertyTextLocked]}>
+                                {property.title}
+                                {locked ? `  ·  ${t("plans.viewOnly")}` : ""}
+                              </Text>
+                            </TouchableOpacity>
+                          );
+                        })}
                       </View>
                     )}
                     {touched.property && errors.property && (
@@ -1164,6 +1176,12 @@ const createStyles = (colors: any) =>
     propertyText: {
       ...Typography.f_14_nunito_medium,
       color: colors.DARK_GREEN,
+    },
+    propertyOptionLocked: {
+      backgroundColor: "#F7F7F7",
+    },
+    propertyTextLocked: {
+      color: colors.PLACE_HOLDER,
     },
     propertyDropdown: {
       borderWidth: 1,

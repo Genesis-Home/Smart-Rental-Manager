@@ -36,6 +36,7 @@ import { BackHandler } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import SAF from 'react-native-saf-x';
 import firestore from '@react-native-firebase/firestore';
+import auth from "@react-native-firebase/auth";
 import { generateSchedulePDF } from "../../services/pdfService";
 import FastImage from "react-native-fast-image";
 import ImageView from "react-native-image-viewing";
@@ -89,6 +90,7 @@ const AutomatedEmail: React.FC = () => {
             const propertyQuery = await firestore()
               .collection("properties")
               .where("title", "==", visit.property)
+              .where("createdBy", "==", auth().currentUser?.uid ?? "")
               .limit(1)
               .get();
             if (!propertyQuery.empty) {
@@ -173,6 +175,7 @@ ${t("balanceAmount")}: ${(parseFloat(visit?.agreedPrice || "0") - parseFloat(vis
         const propertyQuery = await firestore()
           .collection("properties")
           .where("title", "==", v.property)
+          .where("createdBy", "==", auth().currentUser?.uid ?? "")
           .limit(1)
           .get();
         if (!propertyQuery.empty) {

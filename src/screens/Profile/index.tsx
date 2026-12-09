@@ -24,6 +24,7 @@ import {
   deleteContact,
   fetchAllContacts,
 } from "../../store/actions/action";
+import { usePlan } from "../../services/subscription/usePlan";
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
 import { Swipeable } from "react-native-gesture-handler";
 import Icon from "react-native-vector-icons/MaterialIcons";
@@ -37,6 +38,9 @@ const Profile: React.FC = () => {
   const dispatch = useAppDispatch();
   const contacts = useAppSelector((state) => state.reducer.contacts);
   const user = useAppSelector((state: any) => state.reducer.user);
+  // Admin = custom claim admin:true (set by the migration script), not an email check.
+  const isAdmin = useAppSelector((state: any) => state.reducer.isAdmin);
+  const { requirePremium } = usePlan();
   const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [search, setSearch] = useState("");
   const { t } = useTranslation();
@@ -46,7 +50,7 @@ const Profile: React.FC = () => {
 
   useEffect(() => {
     if (user?.userId) {
-      if (user?.email === "admin@gmail.com" && showAllContacts) {
+      if (isAdmin && showAllContacts) {
         dispatch(fetchAllContacts());
       } else {
         dispatch(fetchContactsByUserID(user?.userId));
@@ -68,7 +72,7 @@ const Profile: React.FC = () => {
       keyboardDidHideListener.remove();
       keyboardDidShowListener.remove();
     };
-  }, [dispatch, user?.userId, user?.email, showAllContacts]);
+  }, [dispatch, user?.userId, isAdmin, showAllContacts]);
 
   const filteredContacts = contacts.filter((contact) =>
     contact.name.toLowerCase().includes(search.toLowerCase())
@@ -132,7 +136,7 @@ const Profile: React.FC = () => {
           <Text style={styles.contactValue}>{item.notes}</Text>
         </View>
        )}
-       {user?.email === "admin@gmail.com" && showAllContacts && (
+       {isAdmin && showAllContacts && (
          <View style={styles.contactRow}>
            <Text style={styles.contactLabel}>
              {t("createdBy") || "Created By"}
@@ -220,7 +224,7 @@ const Profile: React.FC = () => {
           isLoading={false}
         />
       </View>
-      {user?.email === "admin@gmail.com" && (
+      {isAdmin && (
         <View style={{ flexDirection: "row", alignItems: "center", marginTop: 10, marginBottom: 10 }}>
           <TouchableOpacity
             onPress={() => setShowAllContacts((prev) => !prev)}
@@ -266,7 +270,10 @@ const Profile: React.FC = () => {
         />
       )}
       <TouchableOpacity
-        onPress={() => navigation.navigate("createContact")}
+        onPress={() => {
+          // Free plan: contacts are view-only.
+          if (requirePremium("CONTACTS")) navigation.navigate("createContact");
+        }}
         activeOpacity={0.8}
         style={{
           position: "absolute",

@@ -42,13 +42,15 @@ const ExportData: React.FC = () => {
   const [startDate, setStartDate] = useState<string | null>(null);
   const [endDate, setEndDate] = useState<string | null>(null);
   const user = useAppSelector((state: any) => state.reducer.user);
+  // Admin = custom claim admin:true (set by the migration script), not an email check.
+  const isAdmin = useAppSelector((state: any) => state.reducer.isAdmin);
   const userSchedules = useAppSelector((state: any) => state.reducer.schedules);
   const [showAllSchedules, setShowAllSchedules] = useState(false);
 
   useEffect(() => {
     const fetchData = async () => {
       if (user?.userId) {
-        if (user?.email === "admin@gmail.com" && showAllSchedules) {
+        if (isAdmin && showAllSchedules) {
           dispatch(fetchAllSchedules());
         } else {
           dispatch(fetchSchedulesByUserID(user.userId));
@@ -67,7 +69,7 @@ const ExportData: React.FC = () => {
     };
 
     fetchData();
-  }, [dispatch, user?.userId, user?.email, showAllSchedules]);
+  }, [dispatch, user?.userId, isAdmin, showAllSchedules]);
 
   const filterSchedulesByDateRange = () => {
     if (!startDate || !endDate) return userSchedules;
@@ -298,7 +300,7 @@ const ExportData: React.FC = () => {
             isLoading={false}
           />
         </View>
-        {user?.email === "admin@gmail.com" && (
+        {isAdmin && (
           <View style={{ flexDirection: "row", alignItems: "center", marginTop: 10, marginBottom: 10 }}>
             <TouchableOpacity
               onPress={() => setShowAllSchedules((prev) => !prev)}
@@ -402,7 +404,7 @@ const ExportData: React.FC = () => {
                       {t("viewOnMap")}
                     </Text>
                   </View>
-                  {user?.email === "admin@gmail.com" && showAllSchedules && (
+                  {isAdmin && showAllSchedules && (
                     <View style={styles.detailRow}>
                       <Text style={styles.detailLabel}>
                         {t("createdBy") || "Created By"}

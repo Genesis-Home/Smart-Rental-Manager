@@ -16,6 +16,7 @@ import { I18nextProvider } from "react-i18next";
 import i18n, { fetchTranslations } from "./src/utilities/languageData";
 import Colors from "./src/utilities/constants/colors";
 import { setupNotificationHandlers } from "./src/services/notificationService";
+import PlanSync from "./src/services/subscription/PlanSync";
 
 function App() {
   const getTranslations = async () => {
@@ -30,6 +31,7 @@ function App() {
   return (
     <I18nextProvider i18n={i18n}>
       <Provider store={store}>
+        <PlanSync />
         <SafeAreaView style={{ flex: 1, backgroundColor: Colors.white }}>
           <StatusBar backgroundColor="#24A69E" barStyle="dark-content" />
           <AppNavigator />

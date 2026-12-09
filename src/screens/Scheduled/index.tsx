@@ -37,6 +37,8 @@ import Share from "react-native-share";
 import SAF from "react-native-saf-x";
 import RNFS from "react-native-fs";
 import FastImage from "react-native-fast-image";
+import { usePlan, handlePlanError } from "../../services/subscription/usePlan";
+import { callFunction } from "../../services/subscription/functionsClient";
 import ImageView from "react-native-image-viewing";
 
 // Custom Button Component
@@ -106,6 +108,7 @@ const Scheduled: React.FC = () => {
   const navigation = useNavigation<ScheduledScreenNavigationProp>();
   const { t, i18n } = useTranslation();
   const dispatch = useAppDispatch();
+  const { requireNewBooking, requireBookingAccess } = usePlan();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [days, setDays] = useState<Day[]>([]);
   const [showCalendar, setShowCalendar] = useState(false);
@@ -193,6 +196,7 @@ const Scheduled: React.FC = () => {
       await fetchPropertyImages(clickedSchedule); // Fetch images before showing modal
       setShowBookingDetailsModal(true);
     } else {
+      if (!requireNewBooking(item.propertyId)) return;
       navigation.navigate("AddSchedule", {
         preselectedDate: format(slotDate, 'yyyy-MM-dd'),
       });
@@ -257,6 +261,7 @@ const Scheduled: React.FC = () => {
   // Navigate to AddSchedule with selected date range
   const navigateToAddScheduleWithRange = () => {
     if (rangeStartDate && rangeEndDate) {
+      if (!requireNewBooking()) return;
       navigation.navigate("AddSchedule", {
         preselectedStartDate: rangeStartDate,
         preselectedEndDate: rangeEndDate,
@@ -617,67 +622,45 @@ const Scheduled: React.FC = () => {
     if (selectedSchedule && user?.userId) {
       setIsDeleting(true);
       try {
-        // Custom delete function without global loader
-        const scheduleRef = firestore()
+        // Custom delete without global loader. The deleteBooking Cloud Function
+        // checks the plan, updates the apartment revenue and removes reminders.
+        await callFunction("deleteBooking", { id: selectedSchedule.id });
+
+        // Custom fetch schedules without global loader
+        const userSchedulesSnapshot = await firestore()
           .collection("schedules")
-          .doc(selectedSchedule.id);
-        const scheduleDoc = await scheduleRef.get();
+          .where("createdBy", "==", user.userId)
+          .get();
 
-        if (scheduleDoc.exists) {
-          const scheduleData = scheduleDoc.data();
-          const propertyId = scheduleData?.propertyId;
-          const agreedPrice = parseFloat(scheduleData?.agreedPrice || "0");
-
-          await scheduleRef.delete();
-
-          if (propertyId) {
-            const propertyRef = firestore()
-              .collection("properties")
-              .doc(propertyId);
-            const propertyDoc = await propertyRef.get();
-
-            if (propertyDoc.exists) {
-              const propertyData = propertyDoc.data();
-              const currentRevenue = parseFloat(propertyData?.revenue || "0");
-              const newRevenue = Math.max(0, currentRevenue - agreedPrice);
-
-              await propertyRef.update({
-                revenue: newRevenue,
-              });
-            }
-          }
-
-          // Custom fetch schedules without global loader
-          const userSchedulesSnapshot = await firestore()
-            .collection("schedules")
-            .where("createdBy", "==", user.userId)
-            .get();
-
-          if (userSchedulesSnapshot.empty) {
-            dispatch({ type: "SET_USER_SCHEDULES", payload: [] });
-          } else {
-            const schedules = userSchedulesSnapshot.docs.map((doc: any) => ({
-              ...doc.data(),
-              id: doc.id,
-            }));
-            dispatch({ type: "SET_USER_SCHEDULES", payload: schedules });
-          }
-
-          setShowDeleteModal(false);
-          setShowBookingDetailsModal(false);
-          setSelectedSchedule(null);
-
-          const successMessage = await getFirebaseErrorMessage(
-            "Booking cancelled successfully"
-          );
-          Toast.show({
-            type: "success",
-            text1: successMessage,
-            position: "bottom",
-          });
+        if (userSchedulesSnapshot.empty) {
+          dispatch({ type: "SET_USER_SCHEDULES", payload: [] });
+        } else {
+          const schedules = userSchedulesSnapshot.docs.map((doc: any) => ({
+            ...doc.data(),
+            id: doc.id,
+          }));
+          dispatch({ type: "SET_USER_SCHEDULES", payload: schedules });
         }
+
+        setShowDeleteModal(false);
+        setShowBookingDetailsModal(false);
+        setSelectedSchedule(null);
+
+        const successMessage = await getFirebaseErrorMessage(
+          "Booking cancelled successfully"
+        );
+        Toast.show({
+          type: "success",
+          text1: successMessage,
+          position: "bottom",
+        });
       } catch (error) {
         console.error("Error deleting schedule:", error);
+        setShowDeleteModal(false);
+        if (handlePlanError(error, dispatch)) {
+          setShowBookingDetailsModal(false);
+          return;
+        }
         const errorMessage = await getFirebaseErrorMessage(
           "Failed to cancel booking"
         );
@@ -1036,7 +1019,9 @@ const Scheduled: React.FC = () => {
     <View style={styles.container}>
       <Header title={t("schedulePropertyVisit")} />
       <TouchableOpacity
-        onPress={() => navigation.navigate("AddSchedule")}
+        onPress={() => {
+          if (requireNewBooking()) navigation.navigate("AddSchedule");
+        }}
         activeOpacity={0.8}
         style={styles.addPhotoButton}
       >
@@ -1527,7 +1512,13 @@ const Scheduled: React.FC = () => {
                       color={colors.Primary_01}
                     />
                   }
-                  onPress={() => setShowDeleteModal(true)}
+                  onPress={() => {
+                    if (!requireBookingAccess(selectedSchedule?.propertyId)) {
+                      setShowBookingDetailsModal(false);
+                      return;
+                    }
+                    setShowDeleteModal(true);
+                  }}
                   backgroundColor={colors.white}
                   textColor={colors.Primary_01}
                   disabled={isDeleting}
@@ -1544,6 +1535,7 @@ const Scheduled: React.FC = () => {
                   }
                   onPress={() => {
                     setShowBookingDetailsModal(false);
+                    if (!requireBookingAccess(selectedSchedule?.propertyId)) return;
                     navigation.navigate("EditSchedule", { booking: selectedSchedule });
                   }}
                   backgroundColor={colors.white}

@@ -37,6 +37,11 @@ import getFirebaseErrorMessage from "../../services/firebaseErrorHandler";
 import { checkLocationPermission } from "../../services/locationServiceCheck";
 import { PermissionsAndroid, Linking } from 'react-native';
 import { generatePropertyPDF } from "../../services/pdfService";
+import PlanBanner from "../../components/plans/PlanBanner";
+import { usePlan } from "../../services/subscription/usePlan";
+
+// Ask a Free plan user without a selected apartment once per app session.
+let askedForFreeApartment = false;
 
 
 const { width } = Dimensions.get("window");
@@ -48,8 +53,17 @@ const Home: React.FC = () => {
 
   const dispatch = useAppDispatch();
   const { t } = useTranslation();
+  const { isFree, selectedApartmentId, requirePremium } = usePlan();
 
   const properties = useAppSelector((state) => state.reducer.userProperties);
+
+  // Free plan with no apartment chosen yet: prompt to choose one.
+  useEffect(() => {
+    if (isFree && !selectedApartmentId && properties.length > 0 && !askedForFreeApartment) {
+      askedForFreeApartment = true;
+      navigation.navigate("SelectApartment", { fromPrompt: true });
+    }
+  }, [isFree, selectedApartmentId, properties.length]);
 
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [filteredProperties, setFilteredProperties] =
@@ -601,6 +615,7 @@ const Home: React.FC = () => {
           />
         </View>
       </View>
+      <PlanBanner />
       {filteredProperties.length === 0 ? (
         <View style={styles.noPropertiesFound}>
           <Text style={styles.noPropertiesText}>{t("noApartmentsFound")}</Text>
@@ -617,6 +632,8 @@ const Home: React.FC = () => {
 
       <TouchableOpacity
         onPress={async () => {
+          // Free plan: adding apartments is a PRO feature.
+          if (!requirePremium("ADD_APARTMENT")) return;
           try {
             if (Platform.OS === 'android') {
               const granted = await PermissionsAndroid.check(

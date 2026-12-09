@@ -8,7 +8,7 @@ import {EntitlementDto, findUidByAccountHash, recomputeEntitlement} from "../ent
 import {accountHash, purchaseTokenHash} from "../hash";
 import {subscriptionsCol} from "../paths";
 import {acknowledgePlaySubscription, getPlaySubscription, googleErrorStatus} from "./playApi";
-import {needsAcknowledge, parsePlaySubscription} from "./playMapping";
+import {needsAcknowledge, parsePlaySubscription, PlaySubscriptionV2} from "./playMapping";
 
 export interface SyncOptions {
   /** Set when called by the app: the purchase must belong to this user. */
@@ -35,7 +35,7 @@ export async function syncGooglePlaySubscription(
 ): Promise<SyncResult> {
   const productId = PLAY_PRODUCT_ID.value();
 
-  let raw;
+  let raw: PlaySubscriptionV2;
   try {
     raw = await getPlaySubscription(purchaseToken);
   } catch (err) {

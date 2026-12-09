@@ -4,6 +4,7 @@ import notifee, {
 } from "@notifee/react-native";
 import moment from "moment";
 import firestore from "@react-native-firebase/firestore";
+import auth from "@react-native-firebase/auth";
 import FirebaseFirestoreTypes from '@react-native-firebase/firestore';
 import messaging from "@react-native-firebase/messaging";
 import Toast from "react-native-toast-message";
@@ -237,9 +238,13 @@ export async function scheduleBookingNotifications(bookingData: any) {
 
 export async function deleteBookingNotifications(bookingId: string) {
   try {
+    const uid = auth().currentUser?.uid;
+    if (!uid) return;
+    // Security Rules only allow reading your own reminders.
     const snapshot = await firestore()
       .collection('scheduledNotifications')
       .where('bookingId', '==', bookingId)
+      .where('userId', '==', uid)
       .get();
     const batch = firestore().batch();
     snapshot.forEach((doc: FirebaseFirestoreTypes.QueryDocumentSnapshot) => batch.delete(doc.ref));
