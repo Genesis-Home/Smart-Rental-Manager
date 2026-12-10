@@ -47,6 +47,7 @@ export type RootStackParamList = {
   EditSchedule: { booking: any };
   Subscription: undefined;
   SelectApartment: { fromPrompt?: boolean } | undefined;
+  DeleteAccount: undefined;
   ApartmentDetails: {
     changeLocation:string;
     id: string;

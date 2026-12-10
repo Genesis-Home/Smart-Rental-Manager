@@ -35,6 +35,7 @@ Admins (custom claim `admin: true`) are never limited.
 | `setSelectedApartment` | callable | Free plan apartment (must be the caller's; can be changed freely) |
 | `createBooking` / `updateBooking` / `deleteBooking` | callable | Booking writes with the Free plan limits, enforced in a transaction |
 | `onPropertyDeleted` | Firestore trigger | Deletes the apartment's bookings and reminders, clears the selection |
+| `deleteAccount` | callable | Settings → Delete account (Google Play requirement). Needs a sign-in within the last 5 minutes (the app re-asks the password). Turns off auto-renew of Google Play subscriptions (best effort), deletes apartments, bookings, contacts, reminders, notifications, subscriptions, uploaded photos, `users/{uid}` with `private/*`, then the Auth account. Keeps only `trialHistory/{sha256(email)}` (trial start/end) so signing up again with the same email does not give a second trial |
 | `sendScheduledNotifications` | unchanged | Booking reminders (ported 1:1 to TypeScript) |
 
 Why bookings go through functions instead of direct writes + Rules: the active-booking limit needs a count across bookings and booking dates are strings (`visitDates`). Rules can do neither. A transaction in a function is exact and race-free.

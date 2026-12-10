@@ -41,6 +41,18 @@ export async function acknowledgePlaySubscription(
   });
 }
 
+/** Turns off auto-renew. The user keeps access until the end of the paid period. */
+export async function cancelPlaySubscription(
+  productId: string,
+  purchaseToken: string,
+): Promise<void> {
+  await api().purchases.subscriptions.cancel({
+    packageName: PLAY_PACKAGE_NAME.value(),
+    subscriptionId: productId,
+    token: purchaseToken,
+  });
+}
+
 /** HTTP status of a googleapis error, if any. */
 export function googleErrorStatus(err: unknown): number | null {
   const e = err as {code?: unknown; response?: {status?: unknown}};

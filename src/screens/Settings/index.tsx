@@ -71,6 +71,8 @@ const Settings: React.FC = () => {
         navigation.navigate("Subscription");
       } else if (option === "freeApartment") {
         navigation.navigate("SelectApartment", { fromPrompt: false });
+      } else if (option === "deleteAccount") {
+        navigation.navigate("DeleteAccount");
       } else if (option === "signOut") {
         setShowLogoutModal(true);
       }
@@ -290,6 +292,13 @@ const Settings: React.FC = () => {
             <Text style={styles.signOutText}>{t("signOut")}</Text>
             <Signout />
           </TouchableOpacity>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            style={styles.deleteAccountButton}
+            onPress={() => handlePress("deleteAccount")}
+          >
+            <Text style={styles.deleteAccountText}>{t("account.deleteAccount")}</Text>
+          </TouchableOpacity>
         </View>
       </ScrollView>
       <Modal
@@ -380,6 +389,15 @@ const styles = StyleSheet.create({
   signOutText: {
     ...Typography.f_12_nunito_medium,
     color: colors.Error_Red,
+  },
+  deleteAccountButton: {
+    alignItems: "center",
+    paddingVertical: 8,
+  },
+  deleteAccountText: {
+    ...Typography.f_12_nunito_medium,
+    color: colors.Error_Red,
+    textDecorationLine: "underline",
   },
   languageDropdown: {
     borderWidth: 1,

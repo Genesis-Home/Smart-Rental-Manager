@@ -25,6 +25,7 @@ import ViewPDF from "../screens/Scheduled/ViewPDF";
 import EditSchedule from "../screens/Scheduled/EditSchedule";
 import Subscription from "../screens/Subscription";
 import SelectApartment from "../screens/SelectApartment";
+import DeleteAccount from "../screens/DeleteAccount";
 import UpgradePromptModal from "../components/plans/UpgradePromptModal";
 import { navigationRef } from "./navigationRef";
 
@@ -59,6 +60,7 @@ function App() {
           <Stack.Screen options={{ headerShown: false }} component={EditSchedule} name="EditSchedule" />
           <Stack.Screen options={{ headerShown: false }} component={Subscription} name="Subscription" />
           <Stack.Screen options={{ headerShown: false }} component={SelectApartment} name="SelectApartment" />
+          <Stack.Screen options={{ headerShown: false }} component={DeleteAccount} name="DeleteAccount" />
           <Stack.Screen options={{ headerShown: false }} name="Tabs" component={AppBottomNavigator} />
         </Stack.Navigator>
         <UpgradePromptModal />

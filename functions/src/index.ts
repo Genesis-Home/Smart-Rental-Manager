@@ -9,6 +9,7 @@ export {sendScheduledNotifications} from "./notifications/sendScheduledNotificat
 // Plans & subscriptions
 export {onUserCreated} from "./users/onUserCreated";
 export {setSelectedApartment} from "./users/setSelectedApartment";
+export {deleteAccount} from "./users/deleteAccount";
 export {verifyGooglePurchase} from "./billing/verifyGooglePurchase";
 export {onPlayNotification} from "./billing/onPlayNotification";
 export {dailyEntitlementCheck} from "./scheduled/dailyEntitlementCheck";
