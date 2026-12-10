@@ -200,7 +200,6 @@ export const languageData: LanguageData[] = [
       terminationDetails1: "You can delete your account anytime in Settings → Delete account.",
       Contact: "Contact",
       Eemail: "Email: seiriakos@gmail.com",
-      Address: "Address: [Insert Address]",
       termsAndConditionsTitle:
         "By using this app, you agree to the following terms:",
       dataWeCollect: "Data We Collect",
@@ -529,7 +528,6 @@ export const languageData: LanguageData[] = [
       terminationDetails1: "Μπορείτε να διαγράψετε τον λογαριασμό σας οποιαδήποτε στιγμή από Ρυθμίσεις → Διαγραφή λογαριασμού.",
       Contact: "Επικοινωνία",
       Eemail: "Email: seiriakos@gmail.com",
-      Address: "Διεύθυνση: [Εισαγωγή Διεύθυνσης]",
       termsAndConditionsTitle: "Χρησιμοποιώντας αυτή την εφαρμογή, συμφωνείτε με τους ακόλουθους όρους:",
       dataWeCollect: "Δεδομένα που Συλλέγουμε",
       agencyUserDetails: "Στοιχεία χρήστη πρακτορείου (όνομα, email, κωδικός)",

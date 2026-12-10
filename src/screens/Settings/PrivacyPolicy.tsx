@@ -155,8 +155,6 @@ const PrivacyPolicy: React.FC = () => {
             {t("accountControl")} {"\n"}
             {t("Contact")}:{"\n"}
             {t("Eemail")}
-            {"\n"}
-            {t("Address")}
           </Text>
         </View>
       </ScrollView>

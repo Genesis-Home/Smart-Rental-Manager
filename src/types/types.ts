@@ -342,7 +342,6 @@ export type LanguageTranslation = {
   terminationDetails1: string;
   Contact: string;
   Eemail: string;
-  Address: string;
   termsAndConditionsTitle: string;
   dataWeCollect: string;
   agencyUserDetails: string;

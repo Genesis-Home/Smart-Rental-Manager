@@ -63,7 +63,6 @@ const TermsAndConditions: React.FC = () => {
             <View style={styles.divider} /> {t("terminationDetails1")}
             {"\n"} {t("Contact")}
             {"\n"} {t("Eemail")}
-            {"\n"} {t("Address")}
           </Text>
         </View>
       </ScrollView>
