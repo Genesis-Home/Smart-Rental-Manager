@@ -199,7 +199,7 @@ export const languageData: LanguageData[] = [
       terminationDetails: "Accounts may be suspended if terms are violated.",
       terminationDetails1: "You can delete your account anytime in Settings → Delete account.",
       Contact: "Contact",
-      Eemail: "Email: [Insert Email]",
+      Eemail: "Email: seiriakos@gmail.com",
       Address: "Address: [Insert Address]",
       termsAndConditionsTitle:
         "By using this app, you agree to the following terms:",
@@ -528,7 +528,7 @@ export const languageData: LanguageData[] = [
       terminationDetails: "Οι λογαριασμοί μπορεί να ανασταλούν εάν παραβιαστούν οι όροι.",
       terminationDetails1: "Μπορείτε να διαγράψετε τον λογαριασμό σας οποιαδήποτε στιγμή από Ρυθμίσεις → Διαγραφή λογαριασμού.",
       Contact: "Επικοινωνία",
-      Eemail: "Email: [Εισαγωγή Email]",
+      Eemail: "Email: seiriakos@gmail.com",
       Address: "Διεύθυνση: [Εισαγωγή Διεύθυνσης]",
       termsAndConditionsTitle: "Χρησιμοποιώντας αυτή την εφαρμογή, συμφωνείτε με τους ακόλουθους όρους:",
       dataWeCollect: "Δεδομένα που Συλλέγουμε",
