@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__claude-in-chrome__tabs_context_mcp",
+      "ClaudeInChromeDomain(play.google.com)",
+      "ClaudeInChromeDomain(127.0.0.1:5000)",
+      "ClaudeInChromeDomain(console.cloud.google.com)",
+      "mcp__claude-in-chrome__tabs_create_mcp",
+      "ClaudeInChromeDomain(www.pexels.com)"
+    ]
+  }
+}
