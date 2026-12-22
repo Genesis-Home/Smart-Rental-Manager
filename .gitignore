@@ -80,3 +80,6 @@ yarn-error.log
 # Firebase emulator logs
 *-debug.log
 !functions/.env
+
+# Firebase CLI cache
+.firebase/

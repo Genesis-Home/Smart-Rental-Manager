@@ -73,12 +73,14 @@ No service-account keys anywhere: functions call Google Play with their own runt
 1. **Monetize → Products → Subscriptions → Create subscription**, with product id `pro_subscription`.
 2. Add 4 **auto-renewing** base plans. Don't add any offers or free trials.
 
-   | Base plan id | Billing period | Price (excl. VAT) |
-   |---|---|---|
-   | `pro-1-month` | 1 month | 6 € |
-   | `pro-3-months` | 3 months | 18 € |
-   | `pro-6-months` | 6 months | 35 € |
-   | `pro-12-months` | 12 months | 60 € |
+   Prices are VAT-inclusive in Greece. Play Console takes a pre-tax price, adds each country's VAT and rounds to .99, so enter the pre-tax amount for all countries:
+
+   | Base plan id | Billing period | Entered (pre-tax) | Greece (incl. 24% VAT) |
+   |---|---|---|---|
+   | `pro-1-month` | 1 month | 4.84 € | 5.99 € |
+   | `pro-3-months` | 3 months | 14.52 € | 17.99 € |
+   | `pro-6-months` | 6 months | 28.23 € | 34.99 € |
+   | `pro-12-months` | 12 months | 48.39 € | 59.99 € |
 
    Activate all 4. A grace period and account hold are recommended; both are supported.
 3. **Users and permissions → Invite new user**: the functions' runtime service account. 2nd-gen functions use the default compute account `PROJECT_NUMBER-compute@developer.gserviceaccount.com`. Find it in Cloud Console → IAM. Give it, for this app: *View app information*, *View financial data*, *Manage orders and subscriptions*. It can take up to 24 h to become effective.
