@@ -1,21 +1,8 @@
 import * as functionsV1 from "firebase-functions/v1";
 import {logger} from "firebase-functions";
 import {REGION} from "../config";
-import {Timestamp} from "firebase-admin/firestore";
 import {ensureEntitlement} from "../entitlement/store";
-import {emailKey} from "../hash";
-import {trialHistoryRef} from "../paths";
-
-/**
- * Starts the trial window for a new account: now, or, if an account with
- * the same email was deleted before, the original trial start (no second trial).
- */
-async function trialStartFor(email: string | undefined, now: Date): Promise<Date> {
-  if (!email) return now;
-  const prev = await trialHistoryRef(emailKey(email)).get();
-  const start = prev.get("trialStart") as Timestamp | undefined;
-  return start ? start.toDate() : now;
-}
+import {trialStartFor} from "./trialStart";
 
 /**
  * Starts the 6-month free trial (full PRO access, no card) for every new account.

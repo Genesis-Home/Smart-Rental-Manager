@@ -1,6 +1,7 @@
 import auth from "@react-native-firebase/auth";
 import firestore from "@react-native-firebase/firestore";
 import { Entitlement } from "../../types/types";
+import { callFunction } from "./functionsClient";
 
 const toMillis = (value: any): number | null =>
   value && typeof value.toMillis === "function" ? value.toMillis() : null;
@@ -34,6 +35,7 @@ export function startPlanSync(
 ): () => void {
   let unsubscribeDoc: (() => void) | null = null;
   let currentUid: string | null = null;
+  let initRequestedFor: string | null = null;
 
   const unsubscribeAuth = auth().onAuthStateChanged((user: any) => {
     if (user?.uid === currentUid) return;
@@ -64,9 +66,18 @@ export function startPlanSync(
       .doc("entitlement")
       .onSnapshot(
         (snap: any) => {
-          // Missing right after sign-up until onUserCreated runs: stay "not loaded".
           if (snap?.exists) {
             dispatch({ type: "SET_ENTITLEMENT", payload: entitlementFromFirestore(snap.data()) });
+            return;
+          }
+          // Missing right after sign-up (until onUserCreated runs) and for accounts
+          // created before plans existed: ask the server to start the trial now.
+          // Stay "not loaded" meanwhile; the listener picks up the new doc.
+          if (initRequestedFor !== user.uid) {
+            initRequestedFor = user.uid;
+            callFunction("initEntitlement", {}).catch((error) =>
+              console.warn("initEntitlement failed:", error)
+            );
           }
         },
         (error: Error) => console.warn("Entitlement listener error:", error)

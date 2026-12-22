@@ -1,15 +1,17 @@
 /**
  * One-time migration for the plans release. Idempotent: safe to re-run.
  *
- *  1. Gives every existing Auth user without an entitlement a 6-month trial
- *     starting at the release date.
+ *  1. Only with --release: gives every existing Auth user without an
+ *     entitlement a 6-month trial starting at that date. Without it, existing
+ *     users get their trial on their first sign-in to the new app version
+ *     (the `initEntitlement` callable).
  *  2. Back-fills `startDate` / `endDate` on existing bookings (schedules).
  *  3. Sets the `admin: true` custom claim for the given admin emails.
  *
  * Usage (from functions/, with Application Default Credentials):
  *   gcloud auth application-default login
  *   GOOGLE_CLOUD_PROJECT=smartrental-8c487 npm run migrate -- \
- *     --release=2027-01-15 --admin-email=admin@gmail.com [--dry-run]
+ *     --admin-email=admin@gmail.com [--release=2027-01-15] [--dry-run]
  */
 import {getAuth} from "firebase-admin/auth";
 import {Timestamp} from "firebase-admin/firestore";
@@ -19,13 +21,13 @@ import {ensureEntitlement} from "../entitlement/store";
 import {entitlementRef, schedulesCol} from "../paths";
 
 interface Args {
-  release: Date;
+  release: Date | null;
   adminEmails: string[];
   dryRun: boolean;
 }
 
 function parseArgs(argv: string[]): Args {
-  let release = new Date();
+  let release: Date | null = null;
   const adminEmails: string[] = [];
   let dryRun = false;
   for (const arg of argv) {
@@ -43,7 +45,7 @@ function parseArgs(argv: string[]): Args {
   return {release, adminEmails, dryRun};
 }
 
-async function migrateTrials(args: Args) {
+async function migrateTrials(args: Args & {release: Date}) {
   let created = 0;
   let existing = 0;
   let pageToken: string | undefined;
@@ -106,9 +108,13 @@ async function setAdminClaims(args: Args) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  console.log(`Release date: ${args.release.toISOString().slice(0, 10)}` +
-    `${args.dryRun ? " (DRY RUN — nothing is written)" : ""}`);
-  await migrateTrials(args);
+  if (args.dryRun) console.log("DRY RUN — nothing is written");
+  if (args.release) {
+    console.log(`Trials from release date ${args.release.toISOString().slice(0, 10)}`);
+    await migrateTrials({...args, release: args.release});
+  } else {
+    console.log("Trials: skipped (they start on each user's first sign-in to the new app)");
+  }
   await backfillBookingDates(args);
   await setAdminClaims(args);
 }

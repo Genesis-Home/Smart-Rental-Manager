@@ -29,6 +29,7 @@ Admins (custom claim `admin: true`) are never limited.
 | Function | Type | Purpose |
 |---|---|---|
 | `onUserCreated` | Auth onCreate (1st gen, the only Auth trigger available) | Creates the entitlement with a 6-month trial |
+| `initEntitlement` | Callable | Called by the app when the signed-in user has no entitlement (accounts from before the plans release): starts the 6-month trial on that first sign-in. Never changes an existing entitlement |
 | `verifyGooglePurchase` | callable | Verifies a purchase with `purchases.subscriptionsv2.get`, checks `obfuscatedExternalAccountId == sha256(uid)`, rejects tokens linked to another user, acknowledges, updates the entitlement |
 | `onPlayNotification` | Pub/Sub (RTDN topic) | Re-fetches the subscription from Google on every notification (renew, cancel, expire, grace, hold, pause, revoke, refund) |
 | `dailyEntitlementCheck` | Scheduler, daily 03:00 UTC | Re-checks subscriptions expiring within 2 days, moves ended trials / PRO to `free` |
@@ -97,14 +98,16 @@ No service-account keys anywhere: functions call Google Play with their own runt
 #    sendScheduledNotifications drops reminders more than a day late, so the
 #    backlog that built up while it was not deployed is not sent.
 cd functions && npm ci && npm test && cd ..
-firebase deploy --only firestore:indexes,functions:sendScheduledNotifications,functions:onUserCreated,functions:setSelectedApartment,functions:deleteAccount,functions:verifyGooglePurchase,functions:onPlayNotification,functions:dailyEntitlementCheck,functions:createBooking,functions:updateBooking,functions:deleteBooking,functions:onPropertyDeleted
+firebase deploy --only firestore:indexes,functions:sendScheduledNotifications,functions:onUserCreated,functions:initEntitlement,functions:setSelectedApartment,functions:deleteAccount,functions:verifyGooglePurchase,functions:onPlayNotification,functions:dailyEntitlementCheck,functions:createBooking,functions:updateBooking,functions:deleteBooking,functions:onPropertyDeleted
 
-# 2. Existing users: 6-month trial from the release date, booking dates, admin claim
+# 2. Booking dates and admin claim. Existing users get no trial here: theirs
+#    starts on their first sign-in to the new app (`initEntitlement`).
+#    Pass --release=YYYY-MM-DD only to give everyone a trial from a fixed date.
 #    (Application Default Credentials of an account with access to the project)
 gcloud auth application-default login
 cd functions
-GOOGLE_CLOUD_PROJECT=smartrental-8c487 npm run migrate -- --release=YYYY-MM-DD --admin-email=admin@gmail.com --dry-run
-GOOGLE_CLOUD_PROJECT=smartrental-8c487 npm run migrate -- --release=YYYY-MM-DD --admin-email=admin@gmail.com
+GOOGLE_CLOUD_PROJECT=smartrental-8c487 npm run migrate -- --admin-email=admin@gmail.com --dry-run
+GOOGLE_CLOUD_PROJECT=smartrental-8c487 npm run migrate -- --admin-email=admin@gmail.com
 cd ..
 
 # 3. Release the new app version on Google Play (internal → production)
