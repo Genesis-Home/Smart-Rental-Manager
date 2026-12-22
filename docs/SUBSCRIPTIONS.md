@@ -91,8 +91,13 @@ No service-account keys anywhere: functions call Google Play with their own runt
 
 ```sh
 # 1. Functions + indexes (Node 22)
+#    Name the functions: production also runs the old `api` (email) function,
+#    which is not in this codebase, and a plain `--only functions` deletes it.
+#    Already deployed on 2026-12-21/22: everything except sendScheduledNotifications.
+#    sendScheduledNotifications drops reminders more than a day late, so the
+#    backlog that built up while it was not deployed is not sent.
 cd functions && npm ci && npm test && cd ..
-firebase deploy --only functions,firestore:indexes
+firebase deploy --only firestore:indexes,functions:sendScheduledNotifications,functions:onUserCreated,functions:setSelectedApartment,functions:deleteAccount,functions:verifyGooglePurchase,functions:onPlayNotification,functions:dailyEntitlementCheck,functions:createBooking,functions:updateBooking,functions:deleteBooking,functions:onPropertyDeleted
 
 # 2. Existing users: 6-month trial from the release date, booking dates, admin claim
 #    (Application Default Credentials of an account with access to the project)

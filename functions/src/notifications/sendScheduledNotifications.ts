@@ -1,12 +1,15 @@
 import * as functionsV1 from "firebase-functions/v1";
 import {Timestamp} from "firebase-admin/firestore";
 import {getMessaging} from "firebase-admin/messaging";
+import {logger} from "firebase-functions";
 import {db} from "../admin";
+import {isStaleReminder} from "./staleness";
 
 /**
  * Sends due booking reminders (check-in / check-out) via FCM.
- * Ported 1:1 from the original functions/index.js (same name, region and
- * schedule) so the deploy updates the existing 1st-gen function in place.
+ * Ported from the original functions/index.js (same name, region and
+ * schedule). Reminders more than a day late are deleted without being sent,
+ * so a backlog never reaches users all at once.
  */
 export const sendScheduledNotifications = functionsV1
   .region("us-central1")
@@ -27,11 +30,20 @@ export const sendScheduledNotifications = functionsV1
         body?: string;
         type?: unknown;
         bookingId?: unknown;
+        scheduledTime?: Timestamp;
       }),
     }));
 
+    let dropped = 0;
     for (const notification of notifications) {
       try {
+        if (isStaleReminder(notification.scheduledTime, now.toMillis())) {
+          // Too late to be useful: remove without notifying the user.
+          await db.collection("scheduledNotifications").doc(notification.id).delete();
+          dropped++;
+          continue;
+        }
+
         const userDoc = await db.collection("users").doc(notification.userId).get();
         const userData = userDoc.data();
         const userTokens: string[] = userData && userData.tokens ? userData.tokens : [];
@@ -65,5 +77,6 @@ export const sendScheduledNotifications = functionsV1
       }
     }
 
+    if (dropped > 0) logger.info("Dropped stale reminders", {dropped});
     return null;
   });
